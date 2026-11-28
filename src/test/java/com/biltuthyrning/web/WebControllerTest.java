@@ -91,7 +91,14 @@ class WebControllerTest {
     void healthSvararOk() throws Exception {
         mvc.perform(get("/health"))
                 .andExpect(status().isOk())
-                .andExpect(content().string("OK"));
+                .andExpect(content().string(org.hamcrest.Matchers.startsWith("OK")));
+    }
+
+    @Test
+    void healthVisarDeployadCommit() {
+        org.assertj.core.api.Assertions.assertThat(WebController.halsa("563e48b0123456789")).isEqualTo("OK 563e48b");
+        org.assertj.core.api.Assertions.assertThat(WebController.halsa("")).isEqualTo("OK");
+        org.assertj.core.api.Assertions.assertThat(WebController.halsa(null)).isEqualTo("OK");
     }
 
     @Test

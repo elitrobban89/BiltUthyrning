@@ -208,11 +208,11 @@ Flottan består av två delar:
 | GET | `/api/bookings/cars/{carId}/availability` | Kontrollera tillgänglighet för en bil |
 | GET | `/api/bookings/availability?start=&end=` | Tillgänglighet för HELA flottan i ett svar (karta bil-id → ledig) — dashboarden gjorde tidigare ett anrop per bil, ohållbart med ~100 bilar |
 | GET | `/api/cars` | Hämta alla bilar |
-| GET | `/health` | Hälsokontroll för UptimeRobot (returnerar HTTP 200 OK) |
+| GET | `/health` | Hälsokontroll för UptimeRobot (HTTP 200, `OK <commit>` i drift, `OK` lokalt) |
 
 ## Tester & CI
 
-72 tester i fyra lager — ren logik, integrationstester mot SQLite in-memory, HTTP-felvägar mot lokal stubbserver och controller-lagret (MockMvc, tjänsterna mockas, plus en riktig Thymeleaf-rendering):
+73 tester i fyra lager — ren logik, integrationstester mot SQLite in-memory, HTTP-felvägar mot lokal stubbserver och controller-lagret (MockMvc, tjänsterna mockas, plus en riktig Thymeleaf-rendering):
 
 | Testklass | Täcker |
 |---|---|
@@ -220,7 +220,7 @@ Flottan består av två delar:
 | `BookingRepositoryTest` (11) | Integrationstester mot SQLite in-memory: överlappsquery för konflikter, statusfiltrering |
 | `UserServiceTest` (10) | Registrering, lösenordshashning, valideringar |
 | `FleetSyncServiceTest` (9) | Delade flottan: JSON-parsning av EV/ICE-listor, svensk decimalformatering, deterministisk prisheuristik med premium- och ultralyxpåslag, drivlina ur motorfältet, märkesspridning, namn-dedup och limit |
-| `WebControllerTest` (5) | MockMvc: dashboardens statistik (avbokade exkluderas ur intäkt), health, boknings-flash (lyckad + uppbokad), registrering |
+| `WebControllerTest` (6) | MockMvc: dashboardens statistik (avbokade exkluderas ur intäkt), health (visar deployad commit i drift), boknings-flash (lyckad + uppbokad), registrering |
 | `DashboardRenderTest` (3) | **Mallen renderas på riktigt** (2026-09-21) — startsidan svarade 500 i drift efter Boot-uppgraderingen, eftersom Thymeleaf 3.1.5 förbjuder `@bean`-anrop i `th:attr`. `WebControllerTest` stannar vid vynamnet och såg det aldrig, så det här provet laddar en riktig webbkontext med Thymeleaf och läser HTML:en: sidan renderas utan fel, bilkortet bär sina data-attribut, och bootskärmen ritas bara med `?welcome=1` |
 | `BookingControllerTest` (3) | MockMvc: batch-tillgänglighet som JSON-karta, per-bil-tillgänglighet, bokningslistan |
 | `FleetSyncServiceHttpTest` (3) | HTTP-felvägar mot lokal stubbserver: lyckad hämtning, 500 → tom lista utan exception, limit 0 anropar aldrig nätet |

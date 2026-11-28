@@ -53,7 +53,13 @@ public class WebController {
     @GetMapping("/health")
     @ResponseBody
     public ResponseEntity<String> health() {
-        return ResponseEntity.ok("OK");
+        return ResponseEntity.ok(halsa(System.getenv("RENDER_GIT_COMMIT")));
+    }
+
+    /** "OK 563e48b" i drift (Render sätter RENDER_GIT_COMMIT), bara "OK" lokalt. Börjar alltid med OK för UptimeRobot. */
+    static String halsa(String commit) {
+        if (commit == null || commit.isBlank()) return "OK";
+        return "OK " + commit.substring(0, Math.min(7, commit.length()));
     }
 
     @GetMapping("/login")
