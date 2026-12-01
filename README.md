@@ -194,7 +194,7 @@ Flottan består av två delar:
 | Profil | *(standard)* | `prod` |
 
 - **Java 27** / **JavaFX 27**
-- **Spring Boot 4.1.1** (Web, Data JPA, Security, Thymeleaf)
+- **Spring Boot 4.2.0** (Web, Data JPA, Security, Thymeleaf)
 - **Maven** för bygge och beroenden
 
 ## REST API
