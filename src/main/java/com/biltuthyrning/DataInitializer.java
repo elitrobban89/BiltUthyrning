@@ -8,7 +8,6 @@ import com.biltuthyrning.repository.CarRepository;
 import com.biltuthyrning.repository.UserRepository;
 import com.biltuthyrning.service.FleetSyncService;
 import com.biltuthyrning.service.UserService;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -26,28 +25,28 @@ public class DataInitializer {
     /** Målstorlek för flottan — basflottan (10 Volvo) fylls upp med bilar ur den delade databasen. */
     static final int FLEET_TARGET = 100;
 
+    /** Demolösenordet för admin. Det är meningen att det syns (post-it-lappen på inloggningssidan). */
+    static final String DEMO_ADMIN_PASSWORD = "admin234";
+
     @Bean
     public CommandLineRunner initializeData(CarRepository carRepository, BookingRepository bookingRepository,
                                             UserRepository userRepository, UserService userService,
-                                            FleetSyncService fleetSyncService,
-                                            @Value("${ADMIN_PASSWORD:}") String adminPassword) {
+                                            FleetSyncService fleetSyncService) {
         return args -> {
-            // I drift sätts admin-lösenordet med miljövariabeln ADMIN_PASSWORD (Render-dashboarden).
-            // Utan den (lokalt) skapas admin/admin123 som förut.
-            boolean customPassword = !adminPassword.isBlank();
+            // Demo-inlogg admin/admin234 (står på post-it-lappen på inloggningssidan).
+            // En befintlig admin får lösenordet vid start, så lappen och databasen alltid stämmer.
+            String demoHash = userService.hashPassword(DEMO_ADMIN_PASSWORD);
             if (userRepository.count() == 0) {
                 User admin = new User();
                 admin.setUsername("admin");
-                admin.setPassword(userService.hashPassword(customPassword ? adminPassword : "admin123"));
+                admin.setPassword(demoHash);
                 admin.setRole("ADMIN");
                 userRepository.save(admin);
-            } else if (customPassword) {
-                // Befintlig admin får det nya lösenordet vid nästa start
-                String hash = userService.hashPassword(adminPassword);
+            } else {
                 userRepository.findByUsername("admin")
-                    .filter(u -> !hash.equals(u.getPassword()))
+                    .filter(u -> !demoHash.equals(u.getPassword()))
                     .ifPresent(u -> {
-                        u.setPassword(hash);
+                        u.setPassword(demoHash);
                         userRepository.save(u);
                     });
             }

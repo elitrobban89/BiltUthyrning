@@ -15,12 +15,12 @@ Det finns **två sätt** att köra systemet. De delar **inte** databas med varan
 - **Backend:** https://biltuthyrning.onrender.com
 - **Databas:** PostgreSQL i molnet (Render)
 - **Driftsatt via:** Docker på Render (byggs automatiskt vid push till `main`)
-- Inloggning: **admin**, lösenordet sätts med miljövariabeln `ADMIN_PASSWORD` i Render-dashboarden (står inte i repot)
+- Inloggning: **admin** / **admin234** (demo, står även på post-it-lappen på inloggningssidan)
 
 ### 🖥️ JavaFX-appen (lokal desktop)
 - **Databas:** SQLite — filen `biltuthyrning.db` på din lokala dator
 - **Starta:** Kör `run.bat` (eller `mvn javafx:run`). Kräver Java 27 och Maven — JavaFX hanteras automatiskt av Maven.
-- Inloggning: **admin** / **admin123**
+- Inloggning: **admin** / **admin234**
 
 > **Java 27 sedan 2026-09-22** (GA 15 september). Provat på riktigt innan det byttes: ren ombyggnad på JDK 27+35, klassfilsversion **71** och gröna tester — varken Mockito eller Byte Buddy behövde röras.
 >

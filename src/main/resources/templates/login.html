@@ -74,7 +74,7 @@
         <div class="bu-postit-tejp" aria-hidden="true"></div>
         <div class="bu-postit-rubrik">Demo-inlogg</div>
         <div class="bu-postit-rad"><span>Användare:</span><b>admin</b></div>
-        <div class="bu-postit-rad"><span>Lösenord:</span><b>admin123</b></div>
+        <div class="bu-postit-rad"><span>Lösenord:</span><b>admin234</b></div>
         <div class="bu-postit-hint" id="bu-postit-hint">klicka på lappen så fylls rutorna i</div>
     </div>
 </div>
@@ -84,7 +84,7 @@ function fyllDemo() {
     var form = document.querySelector('#login-tab form');
     if (!form) return;
     form.querySelector('input[name="username"]').value = 'admin';
-    form.querySelector('input[name="password"]').value = 'admin123';
+    form.querySelector('input[name="password"]').value = 'admin234';
     var hint = document.getElementById('bu-postit-hint');
     if (hint) hint.textContent = '✓ ifyllt — tryck Logga in';
     document.getElementById('bu-postit').classList.add('ifylld');
