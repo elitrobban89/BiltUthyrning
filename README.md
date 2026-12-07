@@ -31,6 +31,12 @@ Det finns **två sätt** att köra systemet. De delar **inte** databas med varan
 
 ## Changelog
 
+### Demo-inlogg admin/admin234 (2026-12-07)
+- Admin-lösenordet är nu **admin234** (var admin123, som Google flaggade som läckt)
+- `DataInitializer` sätter demolösenordet på admin vid varje start, så post-it-lappen på
+  inloggningssidan och databasen alltid stämmer, även för en admin som redan finns i Render-databasen
+- Post-it-lappen visar och fyller i `admin234`
+
 ### Prisbadge klipps inte på smala mobiler (2026-07-19)
 - Vid ~320px (iPhone SE) klipptes prisbadgen av kortkanten när flottans långa modellnamn
   ("Volkswagen e-Transporter Kombi L2 160 kW 64 kWh") inte fick plats. Bilnamnet krymper
