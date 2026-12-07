@@ -15,7 +15,7 @@ Det finns **två sätt** att köra systemet. De delar **inte** databas med varan
 - **Backend:** https://biltuthyrning.onrender.com
 - **Databas:** PostgreSQL i molnet (Render)
 - **Driftsatt via:** Docker på Render (byggs automatiskt vid push till `main`)
-- Inloggning: **admin** / **admin123**
+- Inloggning: **admin**, lösenordet sätts med miljövariabeln `ADMIN_PASSWORD` i Render-dashboarden (står inte i repot)
 
 ### 🖥️ JavaFX-appen (lokal desktop)
 - **Databas:** SQLite — filen `biltuthyrning.db` på din lokala dator
