@@ -46,7 +46,6 @@ function updatePrice() {
 
     if (!start || !end) {
         priceEl.textContent = 'Totalt pris: –';
-        priceEl.style.color = '#1C4E80';
         badgeEl.textContent = '';
         badgeEl.className   = 'availability-badge';
         return;
@@ -69,7 +68,6 @@ function updatePrice() {
         const days  = Math.ceil((endDate - startDate) / 86400000);
         const total = Math.round(days * selectedDailyRate);
         priceEl.textContent = `Totalt pris:  ${total} kr`;
-        priceEl.style.color = '#1C4E80';
 
         fetch(`/api/bookings/cars/${selectedCarId}/availability?start=${start}&end=${end}`)
             .then(r => r.json())

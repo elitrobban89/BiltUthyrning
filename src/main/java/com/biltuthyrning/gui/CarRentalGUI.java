@@ -7,6 +7,7 @@ import com.biltuthyrning.model.User;
 import com.biltuthyrning.service.BookingService;
 import com.biltuthyrning.service.CarService;
 import com.biltuthyrning.service.UserService;
+import com.biltuthyrning.web.CarUtils;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
@@ -65,6 +66,9 @@ public class CarRentalGUI extends Application {
     // ── State ─────────────────────────────────────────────────────────────────
     private static ConfigurableApplicationContext springContext;
 
+    /** Samma regler för drivmedel, EV-märke och färg som i webbversionen. */
+    private static final CarUtils CAR_UTILS = new CarUtils();
+
     private CarService    carService;
     private BookingService bookingService;
     private UserService   userService;
@@ -106,7 +110,7 @@ public class CarRentalGUI extends Application {
         root.setTop(buildHeader(primaryStage));
         root.setCenter(buildContent());
 
-        Scene scene = new Scene(root, 1060, 700);
+        Scene scene = new Scene(root, 1160, 700);
         primaryStage.setTitle("BilUthyrning");
         primaryStage.setScene(scene);
         primaryStage.setOnCloseRequest(e -> Platform.exit());
@@ -164,7 +168,7 @@ public class CarRentalGUI extends Application {
         SplitPane split = new SplitPane();
         split.setStyle("-fx-background-color: " + BG + "; -fx-box-border: transparent;");
         split.getItems().addAll(buildCarPanel(), buildRightPanel());
-        split.setDividerPositions(0.40);
+        split.setDividerPositions(0.42);
         return split;
     }
 
@@ -180,10 +184,12 @@ public class CarRentalGUI extends Application {
         fuelFilterGroup = new ToggleGroup();
         ToggleButton allBtn    = fuelToggle("Alla",           "Alla",        true);
         ToggleButton bensinBtn = fuelToggle("⛽ Bensin",      "Bensin",      false);
+        ToggleButton dieselBtn = fuelToggle("🛢 Diesel",      "Diesel",      false);
+        ToggleButton hybridBtn = fuelToggle("♻ Hybrid",       "Hybrid",      false);
         ToggleButton phevBtn   = fuelToggle("🔌 Laddhybrid",  "Laddhybrid",  false);
         ToggleButton elBtn     = fuelToggle("⚡ El",           "El",          false);
 
-        HBox filterRow = new HBox(6, allBtn, bensinBtn, phevBtn, elBtn);
+        FlowPane filterRow = new FlowPane(6, 6, allBtn, bensinBtn, dieselBtn, hybridBtn, phevBtn, elBtn);
         filterRow.setAlignment(Pos.CENTER_LEFT);
 
         carListView = new ListView<>();
@@ -293,7 +299,7 @@ public class CarRentalGUI extends Application {
             col("Start",  95,  b -> b.getStartDate().toString()),
             col("Slut",   95,  b -> b.getEndDate().toString()),
             col("Pris",   90,  b -> String.format("%.0f kr", b.getTotalPrice())),
-            col("Status", 95,  b -> b.getStatus().toString())
+            col("Status", 95,  b -> b.getStatus().svenska())
         );
 
         bookingTable.getSelectionModel().selectedItemProperty()
@@ -332,19 +338,6 @@ public class CarRentalGUI extends Application {
 
     // ── Car color / type mapping ──────────────────────────────────────────────
 
-    static String carBadgeColor(String model) {
-        String m = model.toUpperCase();
-        if (m.contains("EX60"))  return "#1E8449";  // electric green
-        if (m.contains("EX30"))  return "#148F77";  // teal-green (smaller EV)
-        if (m.contains("XC40"))  return "#2471A3";  // blue
-        if (m.contains("XC60"))  return "#1A6090";  // darker blue
-        if (m.contains("XC90"))  return "#154360";  // navy
-        if (m.contains("S90"))   return "#6C3483";  // purple
-        if (m.contains("V90"))   return "#0E6655";  // teal
-        if (m.contains("V60"))   return "#922B21";  // burgundy
-        return "#2E86C1";
-    }
-
     private static String getCarType(String model) {
         String m = model.toUpperCase();
         if (m.contains("S90"))  return "sedan";
@@ -355,11 +348,11 @@ public class CarRentalGUI extends Application {
 
     // ── Canvas car drawing ────────────────────────────────────────────────────
 
-    static void drawCarOnCanvas(Canvas canvas, String model) {
+    static void drawCarOnCanvas(Canvas canvas, String model, String engine) {
         GraphicsContext gc = canvas.getGraphicsContext2D();
         gc.clearRect(0, 0, canvas.getWidth(), canvas.getHeight());
 
-        Color base  = Color.web(carBadgeColor(model));
+        Color base  = Color.web(CAR_UTILS.getBadgeColor(model));
         Color dark  = base.darker();
         Color glass = Color.color(0.74, 0.88, 0.97, 0.82);
         Color tyre  = Color.color(0.14, 0.14, 0.14);
@@ -433,14 +426,15 @@ public class CarRentalGUI extends Application {
         drawWheel(gc, 19, 46, 9, tyre, rim);
         drawWheel(gc, 71, 46, 9, tyre, rim);
 
-        String mu = model.toUpperCase();
-        if (mu.contains("EX")) {
+        // Märket följer motorfältet, inte modellnamnet: bara Volvos EX-bilar fick det förut
+        String badge = CAR_UTILS.getEVBadge(engine);
+        if (badge.startsWith("EV")) {
             gc.setFill(Color.color(0.1, 0.1, 0.1, 0.65));
             gc.fillRoundRect(33, 21, 26, 12, 4, 4);
             gc.setFill(Color.web("#F1C40F"));
             gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 9));
             gc.fillText("EV ⚡", 35, 31);
-        } else if (mu.contains("T8") || mu.contains("RECHARGE")) {
+        } else if (badge.startsWith("PHEV")) {
             gc.setFill(Color.color(0.1, 0.1, 0.1, 0.65));
             gc.fillRoundRect(30, 21, 32, 12, 4, 4);
             gc.setFill(Color.web("#ABEBC6"));
@@ -500,6 +494,15 @@ public class CarRentalGUI extends Application {
             VBox textBox = new VBox(3, nameLbl, detailLbl, availabilityBadge);
             HBox.setHgrow(textBox, Priority.ALWAYS);
 
+            // Raden följer listans bredd: ett långt modellnamn bryts på flera rader i stället för
+            // att skjuta ut priset utanför kanten. 260 = bild, pris, marginaler och rullist.
+            nameLbl.setWrapText(true);
+            nameLbl.prefWidthProperty().bind(carListView.widthProperty().subtract(260));
+            nameLbl.setMinHeight(Region.USE_PREF_SIZE);
+            textBox.setMinWidth(0);
+            priceLbl.setMinWidth(Region.USE_PREF_SIZE);
+            setPrefWidth(0);
+
             row.getChildren().addAll(canvasPane, textBox, priceLbl);
             selectedProperty().addListener((obs, old, sel) -> applyRowStyle(sel));
         }
@@ -509,9 +512,9 @@ public class CarRentalGUI extends Application {
             super.updateItem(car, empty);
             setStyle("-fx-background-color: transparent; -fx-padding: 3 4;");
             if (empty || car == null) { setGraphic(null); return; }
-            drawCarOnCanvas(canvas, car.getModel());
+            drawCarOnCanvas(canvas, car.getModel(), car.getEngine());
             nameLbl.setText(car.getModel());
-            detailLbl.setText(car.getYear() + "  ·  " + car.getEngine());
+            detailLbl.setText("–".equals(car.getYear()) ? car.getEngine() : car.getYear() + "  ·  " + car.getEngine());
             priceLbl.setText(car.getDailyRate().toPlainString() + " kr/dag");
             updateAvailabilityBadge(car);
             applyRowStyle(isSelected());
@@ -575,15 +578,8 @@ public class CarRentalGUI extends Application {
         String filter = sel != null ? (String) sel.getUserData() : "Alla";
         List<Car> filtered = "Alla".equals(filter)
             ? allCars
-            : allCars.stream().filter(c -> getFuelType(c).equals(filter)).toList();
+            : allCars.stream().filter(c -> CAR_UTILS.getFuelType(c.getEngine()).equals(filter)).toList();
         carListView.getItems().setAll(filtered);
-    }
-
-    private static String getFuelType(Car car) {
-        String e = car.getEngine().toUpperCase();
-        if (e.startsWith("EL")) return "El";
-        if (e.contains("LADDHYBRID") || e.contains("T8")) return "Laddhybrid";
-        return "Bensin";
     }
 
     private void updatePrice() {

@@ -480,8 +480,10 @@ body {
 }
 .form-group input::placeholder { color: var(--text-muted); }
 
-.date-row { display: flex; gap: 16px; }
-.date-row .form-group { flex: 1; }
+.date-row { display: flex; flex-wrap: wrap; gap: 0 16px; }
+/* min-width 0: datumfältets egen minsta bredd sköt annars ut slutdatumet utanför kortet på mobil */
+.date-row .form-group { flex: 1 1 130px; min-width: 0; }
+.date-row input[type="date"] { min-width: 0; }
 
 .price-row {
     display: flex;
@@ -589,6 +591,7 @@ body {
     box-shadow: 0 0 0 2px var(--accent-glow);
 }
 .booking-search { width: 130px; cursor: text; }
+.booking-search::placeholder { color: var(--text-muted); }
 .date-sep { color: var(--text-muted); }
 
 .table-wrapper {

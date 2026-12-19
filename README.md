@@ -33,6 +33,17 @@ Det finns **två sätt** att köra systemet. De delar **inte** databas med varan
 
 ## Changelog
 
+### API:t låst och fem synliga fel rättade (2026-12-19)
+- **API:t:** bokningarna kräver inloggning och svarar annars 401. Tidigare kunde vem som helst
+  läsa kundnamn, boka och avboka. Bilarna och frågan om vilka som är lediga är fortfarande öppna
+- **Webben:** totalpriset går att läsa igen (mörkblå text på mörk botten), bensinbilar får ingen
+  tom elbilsbricka, och slutdatumet håller sig inom kortet på mobilen
+- **JavaFX:** priset kapas inte längre av långa modellnamn, status står på svenska, och EV-märke,
+  färg och drivmedelsfilter följer samma regler som på webben (`CarUtils`), med Diesel och Hybrid som egna val
+- **Basflottan** står bara i `DataInitializer`. `schema.sql` lade in fyra av bilarna med andra
+  uppgifter, så XC90 kostade 1 299 kr lokalt och 1 499 kr på webben. Befintliga databaser rättas vid start
+- 81 tester (8 nya)
+
 ### Demo-inlogg admin/admin234 (2026-12-07)
 - Admin-lösenordet är nu **admin234** (var admin123, som Google flaggade som läckt)
 - `DataInitializer` sätter demolösenordet på admin vid varje start, så post-it-lappen på
@@ -207,12 +218,14 @@ Flottan består av två delar:
 
 ## REST API
 
+Bokningarna kräver inloggning (🔒) och svarar annars 401.
+
 | Metod | Endpoint | Beskrivning |
 |---|---|---|
-| GET | `/api/bookings` | Hämta alla bokningar |
-| GET | `/api/bookings/{id}` | Hämta bokning |
-| POST | `/api/bookings` | Skapa bokning |
-| DELETE | `/api/bookings/{id}` | Avboka |
+| GET | `/api/bookings` | 🔒 Hämta alla bokningar |
+| GET | `/api/bookings/{id}` | 🔒 Hämta bokning |
+| POST | `/api/bookings` | 🔒 Skapa bokning |
+| DELETE | `/api/bookings/{id}` | 🔒 Avboka |
 | GET | `/api/bookings/cars/{carId}/availability` | Kontrollera tillgänglighet för en bil |
 | GET | `/api/bookings/availability?start=&end=` | Tillgänglighet för HELA flottan i ett svar (karta bil-id → ledig) — dashboarden gjorde tidigare ett anrop per bil, ohållbart med ~100 bilar |
 | GET | `/api/cars` | Hämta alla bilar |
@@ -220,7 +233,7 @@ Flottan består av två delar:
 
 ## Tester & CI
 
-73 tester i fyra lager — ren logik, integrationstester mot SQLite in-memory, HTTP-felvägar mot lokal stubbserver och controller-lagret (MockMvc, tjänsterna mockas, plus en riktig Thymeleaf-rendering):
+81 tester i fyra lager — ren logik, integrationstester mot SQLite in-memory, HTTP-felvägar mot lokal stubbserver och controller-lagret (MockMvc, tjänsterna mockas, plus en riktig Thymeleaf-rendering):
 
 | Testklass | Täcker |
 |---|---|
@@ -229,7 +242,9 @@ Flottan består av två delar:
 | `UserServiceTest` (10) | Registrering, lösenordshashning, valideringar |
 | `FleetSyncServiceTest` (9) | Delade flottan: JSON-parsning av EV/ICE-listor, svensk decimalformatering, deterministisk prisheuristik med premium- och ultralyxpåslag, drivlina ur motorfältet, märkesspridning, namn-dedup och limit |
 | `WebControllerTest` (6) | MockMvc: dashboardens statistik (avbokade exkluderas ur intäkt), health (visar deployad commit i drift), boknings-flash (lyckad + uppbokad), registrering |
-| `DashboardRenderTest` (3) | **Mallen renderas på riktigt** (2026-09-21) — startsidan svarade 500 i drift efter Boot-uppgraderingen, eftersom Thymeleaf 3.1.5 förbjuder `@bean`-anrop i `th:attr`. `WebControllerTest` stannar vid vynamnet och såg det aldrig, så det här provet laddar en riktig webbkontext med Thymeleaf och läser HTML:en: sidan renderas utan fel, bilkortet bär sina data-attribut, och bootskärmen ritas bara med `?welcome=1` |
+| `ApiSecurityTest` (4) | Den riktiga filterkedjan: bokningarna ger 401 utan inloggning, bilar och lediga datum är öppna, vanliga sidor skickas till inloggningen |
+| `DataInitializerTest` (3) | Basflottan: tom databas fylls, gamla lokala priser rättas, rätt flotta skrivs inte om |
+| `DashboardRenderTest` (4) | **Mallen renderas på riktigt** (2026-09-21) — startsidan svarade 500 i drift efter Boot-uppgraderingen, eftersom Thymeleaf 3.1.5 förbjuder `@bean`-anrop i `th:attr`. `WebControllerTest` stannar vid vynamnet och såg det aldrig, så det här provet laddar en riktig webbkontext med Thymeleaf och läser HTML:en: sidan renderas utan fel, bilkortet bär sina data-attribut, elbrickan ritas bara för laddbara bilar, och bootskärmen bara med `?welcome=1` |
 | `BookingControllerTest` (3) | MockMvc: batch-tillgänglighet som JSON-karta, per-bil-tillgänglighet, bokningslistan |
 | `FleetSyncServiceHttpTest` (3) | HTTP-felvägar mot lokal stubbserver: lyckad hämtning, 500 → tom lista utan exception, limit 0 anropar aldrig nätet |
 | `CarUtilsTest` (5) | EV/PHEV-badge styrs av motorfält (Lexus-fällan), fem drivmedelstyper, deterministisk färgpalett, märkesemblem (diakriter, MG4/MG5, märken utan fritt emblem) |

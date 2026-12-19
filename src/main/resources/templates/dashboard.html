@@ -155,8 +155,8 @@
 
                 <div class="car-badge-strip"
                      th:style="'background-color:' + ${@carUtils.getBadgeColor(car.model)}"
-                     th:with="emblem=${@carUtils.getEmblem(car.model)}">
-                    <span class="car-ev-badge" th:text="${@carUtils.getEVBadge(car.engine)}"></span>
+                     th:with="emblem=${@carUtils.getEmblem(car.model)}, evBadge=${@carUtils.getEVBadge(car.engine)}">
+                    <span th:if="${evBadge != ''}" class="car-ev-badge" th:text="${evBadge}"></span>
                     <!-- Riktigt märkesemblem när vi har ett, annars bil-emojin som förr.
                          Plattan är VIT med flit: emblemen är ritade för ljus botten och
                          försvinner nästan helt direkt mot den färgade remsan. -->

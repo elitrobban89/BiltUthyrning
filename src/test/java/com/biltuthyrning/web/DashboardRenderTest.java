@@ -112,6 +112,20 @@ class DashboardRenderTest {
     }
 
     @Test
+    void elbrickanRitasBaraForLaddbaraBilar() throws Exception {
+        // Bensinbilen i setUp ska inte få en tom bricka ovanför emblemet
+        mvc.perform(get("/"))
+           .andExpect(content().string(org.hamcrest.Matchers.not(
+                   org.hamcrest.Matchers.containsString("car-ev-badge"))));
+
+        Car elbil = new Car("Volvo EX30", "2024", "El — 315 kW", new BigDecimal("1099.00"));
+        elbil.setId(2L);
+        when(carService.getAllCars()).thenReturn(List.of(elbil));
+        mvc.perform(get("/"))
+           .andExpect(content().string(org.hamcrest.Matchers.containsString("EV ⚡")));
+    }
+
+    @Test
     void bootskarmenRitasBaraMedWelcomeParametern() throws Exception {
         // ?welcome=1 är vägen admin skickas till efter inloggning — den läser ${param.welcome},
         // och parametrar är en av sakerna Thymeleafs begränsade läge stänger av. Provet håller
