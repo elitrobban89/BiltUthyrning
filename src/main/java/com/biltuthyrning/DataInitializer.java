@@ -15,7 +15,7 @@ import org.springframework.context.annotation.Configuration;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /** @author Robert Andersson Kopler */
@@ -27,6 +27,42 @@ public class DataInitializer {
 
     /** Demolösenordet för admin. Det är meningen att det syns (post-it-lappen på inloggningssidan). */
     static final String DEMO_ADMIN_PASSWORD = "admin234";
+
+    /** Den kurerade basflottan med handsatta priser, enda stället den står på. */
+    static List<Car> basflotta() {
+        return List.of(
+            Car.builder().model("Volvo XC40").year("2023").engine("B4 AWD").dailyRate(new BigDecimal("899.00")).build(),
+            Car.builder().model("Volvo S90").year("2023").engine("B5 AWD").dailyRate(new BigDecimal("1299.00")).build(),
+            Car.builder().model("Volvo V90").year("2022").engine("2.0L B4").dailyRate(new BigDecimal("1099.00")).build(),
+            Car.builder().model("Volvo XC90").year("2025").engine("1.5L B5").dailyRate(new BigDecimal("1499.00")).build(),
+            Car.builder().model("Volvo EX60 P6").year("2025").engine("El — 300 kW").dailyRate(new BigDecimal("1199.00")).build(),
+            Car.builder().model("Volvo XC60 B4").year("2024").engine("2.0L B4 Mild Hybrid").dailyRate(new BigDecimal("999.00")).build(),
+            Car.builder().model("Volvo XC60 D5").year("2022").engine("2.0L D5 Diesel").dailyRate(new BigDecimal("949.00")).build(),
+            Car.builder().model("Volvo EX30 Twin Motor").year("2024").engine("El — 315 kW Twin Motor").dailyRate(new BigDecimal("1099.00")).build(),
+            Car.builder().model("Volvo V60 B6").year("2023").engine("3.0L B6 Bensin + dragkrok").dailyRate(new BigDecimal("1199.00")).build(),
+            Car.builder().model("Volvo XC60 T8 Recharge").year("2024").engine("T8 Laddhybrid — 340 kW").dailyRate(new BigDecimal("1349.00")).build()
+        );
+    }
+
+    /**
+     * Lägger in de basbilar som saknas och rättar motor och pris på dem som finns. Lokala databaser
+     * från före 2026-12-19 fick fyra av bilarna ur schema.sql, med andra motorer och ett annat XC90-pris.
+     */
+    static void sparaBasflottan(CarRepository carRepository) {
+        Map<String, Car> finns = carRepository.findAll().stream()
+            .collect(Collectors.toMap(Car::getModel, c -> c, (forsta, andra) -> forsta));
+        for (Car bas : basflotta()) {
+            Car sparad = finns.get(bas.getModel());
+            if (sparad == null) {
+                carRepository.save(bas);
+            } else if (!bas.getEngine().equals(sparad.getEngine())
+                    || bas.getDailyRate().compareTo(sparad.getDailyRate()) != 0) {
+                sparad.setEngine(bas.getEngine());
+                sparad.setDailyRate(bas.getDailyRate());
+                carRepository.save(sparad);
+            }
+        }
+    }
 
     @Bean
     public CommandLineRunner initializeData(CarRepository carRepository, BookingRepository bookingRepository,
@@ -51,26 +87,7 @@ public class DataInitializer {
                     });
             }
 
-            Set<String> existingModels = carRepository.findAll().stream()
-                .map(Car::getModel)
-                .collect(Collectors.toSet());
-
-            List<Car> fleet = List.of(
-                Car.builder().model("Volvo XC40").year("2023").engine("B4 AWD").dailyRate(new BigDecimal("899.00")).build(),
-                Car.builder().model("Volvo S90").year("2023").engine("B5 AWD").dailyRate(new BigDecimal("1299.00")).build(),
-                Car.builder().model("Volvo V90").year("2022").engine("2.0L B4").dailyRate(new BigDecimal("1099.00")).build(),
-                Car.builder().model("Volvo XC90").year("2025").engine("1.5L B5").dailyRate(new BigDecimal("1499.00")).build(),
-                Car.builder().model("Volvo EX60 P6").year("2025").engine("El — 300 kW").dailyRate(new BigDecimal("1199.00")).build(),
-                Car.builder().model("Volvo XC60 B4").year("2024").engine("2.0L B4 Mild Hybrid").dailyRate(new BigDecimal("999.00")).build(),
-                Car.builder().model("Volvo XC60 D5").year("2022").engine("2.0L D5 Diesel").dailyRate(new BigDecimal("949.00")).build(),
-                Car.builder().model("Volvo EX30 Twin Motor").year("2024").engine("El — 315 kW Twin Motor").dailyRate(new BigDecimal("1099.00")).build(),
-                Car.builder().model("Volvo V60 B6").year("2023").engine("3.0L B6 Bensin + dragkrok").dailyRate(new BigDecimal("1199.00")).build(),
-                Car.builder().model("Volvo XC60 T8 Recharge").year("2024").engine("T8 Laddhybrid — 340 kW").dailyRate(new BigDecimal("1349.00")).build()
-            );
-
-            fleet.stream()
-                .filter(c -> !existingModels.contains(c.getModel()))
-                .forEach(carRepository::save);
+            sparaBasflottan(carRepository);
 
             // Omprisa delade bilar (year "–") vid boot så heuristikändringar når befintliga rader
             carRepository.findAll().stream()

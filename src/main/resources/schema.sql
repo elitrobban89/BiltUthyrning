@@ -19,10 +19,5 @@ CREATE TABLE IF NOT EXISTS bookings (
     FOREIGN KEY (car_id) REFERENCES cars(id)
 );
 
--- Insert sample data (prices in SEK - Swedish Kronor)
-INSERT OR IGNORE INTO cars (id, model, year, engine, daily_rate) VALUES
-(1, 'Volvo XC40', '2023', '2.0L Turbo', 899.00),
-(2, 'Volvo S90', '2023', '2.0L Turbo', 1299.00),
-(3, 'Volvo V90', '2022', '2.0L B4', 1099.00),
-(4, 'Volvo XC90', '2025', '1.5L B5', 1299.00);
+-- Bilarna läggs in av DataInitializer, samma lista för webben och skrivbordet
 

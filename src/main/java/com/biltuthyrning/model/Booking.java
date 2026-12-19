@@ -33,7 +33,18 @@ public class Booking {
     private BookingStatus status;
 
     public enum BookingStatus {
-        CONFIRMED, CANCELLED, COMPLETED
+        CONFIRMED("Bekräftad"), CANCELLED("Avbokad"), COMPLETED("Avslutad");
+
+        private final String svenska;
+
+        BookingStatus(String svenska) {
+            this.svenska = svenska;
+        }
+
+        /** Det användaren läser; i databasen och API:t står det engelska namnet kvar. */
+        public String svenska() {
+            return svenska;
+        }
     }
 
     public Booking() {}

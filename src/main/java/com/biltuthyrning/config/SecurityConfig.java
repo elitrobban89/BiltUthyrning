@@ -5,13 +5,19 @@ import com.biltuthyrning.service.UserService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.AnyRequestMatcher;
 
 /** @author Robert Andersson Kopler */
 @Configuration
@@ -42,9 +48,20 @@ public class SecurityConfig {
                 // /emblem/** är bilkortens märkeslogotyper — statiska filer i samma klass som
                 // /css och /js. Utan raden svarar de 302 till inloggningen, och en <img> som
                 // fått en HTML-sida i stället för SVG ritas inte ut.
-                .requestMatchers("/api/**", "/css/**", "/js/**", "/emblem/**", "/login", "/register", "/error", "/health").permitAll()
+                // Ur API:t är bara det som saknar personuppgifter öppet: bilarna och vilka som är
+                // lediga. Bokningarna bär kundnamn och kan avbokas, så de kräver inloggning.
+                .requestMatchers(HttpMethod.GET, "/api/cars", "/api/cars/*",
+                        "/api/bookings/availability", "/api/bookings/cars/*/availability").permitAll()
+                .requestMatchers("/css/**", "/js/**", "/emblem/**", "/login", "/register", "/error", "/health").permitAll()
                 .anyRequest().authenticated()
             )
+            // Ett API-anrop utan inloggning får 401, alla andra sidor skickas till inloggningen.
+            // Den andra raden behövs: utan den blir 401 standardsvaret även för vanliga sidor.
+            .exceptionHandling(ex -> ex
+                .defaultAuthenticationEntryPointFor(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
+                    PathPatternRequestMatcher.pathPattern("/api/**"))
+                .defaultAuthenticationEntryPointFor(new LoginUrlAuthenticationEntryPoint("/login"),
+                    AnyRequestMatcher.INSTANCE))
             .formLogin(form -> form
                 .loginPage("/login")
                 // Admins skickas till "/?welcome=1" som triggar hype-bootskärmen på dashboarden;
