@@ -259,7 +259,7 @@ Tabeller (båda): `cars`, `bookings`, `users`
 | 1 | **Säkerhet** | Lösenord hashas med SHA-256 utan salt — bör bytas till BCrypt |
 | 2 | **Adminpanel** | Bilar kan inte läggas till/redigeras/tas bort via webbgränssnittet |
 | 3 | **Felsida** | ✅ Åtgärdad — egen `error.html` i aurora-stil ersätter Whitelabel (logout-403-fixen 2026-07-18) |
-| 4 | **Laddningsindikator** | ✅ Åtgärdad — UptimeRobot pingar `/health` var 5:e min, Render sover aldrig. Spinner visas som fallback. |
+| 4 | **Laddningsindikator** | ✅ Åtgärdad — en spinner visas medan tjänsten vaknar, och startcachen kortar väntan till ungefär hälften. UptimeRobot övervakar tjänsten men håller den inte vaken, eftersom det drog för mycket på gratisnivån. |
 | 5 | **Paginering** | ✅ Åtgärdad — alla bokningar rensas automatiskt vid utloggning, tabellen hålls alltid kort |
 | 6 | **Datumfilter** | ✅ Åtgärdad — filtrering på kundnamn och datumintervall tillagt |
 | 7 | **Databas-expiry** | Render free-tier PostgreSQL raderas efter 90 dagar — bör säkerhetskopieras eller uppgraderas |
