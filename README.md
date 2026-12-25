@@ -33,6 +33,13 @@ Det finns **två sätt** att köra systemet. De delar **inte** databas med varan
 
 ## Changelog
 
+### Laddhybrider visas som laddhybrider (2026-12-25)
+- CarAdvices elförbrukningslista blandar elbilar och laddhybrider. Tolv laddhybrider, bland annat
+  Toyota RAV4 Plug-in och VW Golf GTE, stod därför som rena elbilar med EV-märke. Nu avgör
+  modellbeteckningen (`FleetSyncService.arLaddhybrid`), och bilar som redan ligger i databasen
+  rättas vid start. De kostar 50 kr mer per dag, eftersom laddhybrider har ett högre grundpris
+- 83 tester (2 nya)
+
 ### API:t låst och fem synliga fel rättade (2026-12-19)
 - **API:t:** bokningarna kräver inloggning och svarar annars 401. Tidigare kunde vem som helst
   läsa kundnamn, boka och avboka. Bilarna och frågan om vilka som är lediga är fortfarande öppna

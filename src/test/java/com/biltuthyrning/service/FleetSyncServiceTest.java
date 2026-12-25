@@ -30,6 +30,22 @@ class FleetSyncServiceTest {
     }
 
     @Test
+    void laddhybriderIElistanBlirLaddhybriderMenElbilarForblirEl() throws Exception {
+        for (String m : List.of("Toyota RAV4 Plug-in", "Ford Kuga PHEV", "Volkswagen Golf GTE", "Volkswagen Tiguan eHybrid",
+                "Cupra Formentor e-Hybrid", "Skoda Octavia iV", "Volvo V60 T6", "Volvo XC90 T8", "BMW 330e", "BMW X5 45e",
+                "Mercedes GLC 300e")) {
+            assertThat(FleetSyncService.arLaddhybrid(m)).as(m).isTrue();
+        }
+        for (String m : List.of("Škoda Enyaq iV 85", "Fiat 500e", "Abarth 600e Turismo", "Lexus RZ 350e", "Volvo XC40 Recharge",
+                "Jeep Compass Electric 4xe", "Nissan Leaf 24 kWh", "Volkswagen e-Golf 24.2 kWh", "Mercedes EQB")) {
+            assertThat(FleetSyncService.arLaddhybrid(m)).as(m).isFalse();
+        }
+        Car bil = service.parseEv("[{\"carName\":\"Ford Kuga PHEV\",\"kwhPerMil\":2.57}]").get(0);
+        assertThat(bil.getEngine()).isEqualTo("Laddhybrid · 2,57 kWh/mil");
+        assertThat(bil.getDailyRate()).isEqualTo(FleetSyncService.priceFor("Ford Kuga PHEV", "laddhybrid"));
+    }
+
+    @Test
     void parseIceKapitaliserarDrivmedelIMotorfaltet() throws Exception {
         String json = """
             [{"carName":"Volkswagen Golf 1.5 TSI","fuel":"bensin","literPerMil":0.65},

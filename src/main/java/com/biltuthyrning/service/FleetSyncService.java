@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Hämtar en delad bilflotta från CarAdvice-backendens publika API:er
@@ -46,6 +47,18 @@ public class FleetSyncService {
     private static final Set<String> ULTRA_LUXURY_BRANDS = Set.of(
             "rolls-royce", "bentley", "ferrari", "lamborghini", "aston", "mclaren",
             "maybach", "bugatti", "koenigsegg");
+
+    /**
+     * Laddhybrider i CarAdvices elförbrukningslista. Listan blandar dem med rena elbilar utan att
+     * märka ut dem. Räckvidden skiljer dem inte säkert (Nissan Leaf 24 kWh går 120 km, Audi A3 e-hybrid
+     * 143 km), så modellbeteckningen får avgöra. "iV" räknas bara för de Škodor som är laddhybrider
+     * (Enyaq iV är elbil), och "300e" bara för BMW och Mercedes (Fiat 500e är elbil).
+     */
+    private static final Pattern LADDHYBRID = Pattern.compile(
+            "\\b(PHEV|Plug-?in|GTE|e-?Hybrid|T6|T8)\\b"
+            + "|\\b(Octavia|Superb|Kodiaq) iV\\b"
+            + "|^(BMW|Mercedes)\\b.*\\b\\d{2,3}e\\b",
+            Pattern.CASE_INSENSITIVE);
 
     @Value("${caradvice.api.url:https://caradvice.onrender.com}")
     private String apiUrl;
@@ -92,11 +105,12 @@ public class FleetSyncService {
             String name = n.path("carName").asString("").trim();
             double kwh = n.path("kwhPerMil").asDouble(0);
             if (name.isBlank() || kwh <= 0) continue;
+            boolean laddhybrid = arLaddhybrid(name);
             cars.add(Car.builder()
                     .model(name)
                     .year("–")
-                    .engine("El · " + svDecimal(kwh) + " kWh/mil")
-                    .dailyRate(priceFor(name, "elbil"))
+                    .engine((laddhybrid ? "Laddhybrid · " : "El · ") + svDecimal(kwh) + " kWh/mil")
+                    .dailyRate(priceFor(name, laddhybrid ? "laddhybrid" : "elbil"))
                     .build());
         }
         return cars;
@@ -165,6 +179,11 @@ public class FleetSyncService {
         else if (PREMIUM_BRANDS.contains(brand)) base += 250;
         base += Math.abs(name.hashCode() % 6) * 50;
         return new BigDecimal(base + ".00");
+    }
+
+    /** Är modellen en laddhybrid, trots att den står i elförbrukningslistan? */
+    public static boolean arLaddhybrid(String model) {
+        return LADDHYBRID.matcher(model).find();
     }
 
     /** Drivlina ur motorfältet på en delad bil ("El · 1,55 kWh/mil" → elbil) — för omprisning vid boot. */

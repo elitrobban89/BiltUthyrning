@@ -2,6 +2,7 @@ package com.biltuthyrning;
 
 import com.biltuthyrning.model.Car;
 import com.biltuthyrning.repository.CarRepository;
+import com.biltuthyrning.service.FleetSyncService;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -49,5 +50,20 @@ class DataInitializerTest {
         DataInitializer.sparaBasflottan(repo);
 
         verify(repo, never()).save(any());
+    }
+
+    @Test
+    void sparadLaddhybridRattasMenElbilenRorsInte() {
+        Car kuga = new Car("Ford Kuga PHEV", "–", "El · 2,57 kWh/mil", FleetSyncService.priceFor("Ford Kuga PHEV", "elbil"));
+        Car fiat = new Car("Fiat 500e", "–", "El · 1,12 kWh/mil", FleetSyncService.priceFor("Fiat 500e", "elbil"));
+        when(repo.findAll()).thenReturn(List.of(kuga, fiat));
+
+        DataInitializer.rattaDeladeBilar(repo);
+        DataInitializer.rattaDeladeBilar(repo); // nästa start ska inte skriva om något
+
+        verify(repo, times(1)).save(kuga);
+        verify(repo, never()).save(fiat);
+        assertThat(kuga.getEngine()).isEqualTo("Laddhybrid · 2,57 kWh/mil");
+        assertThat(kuga.getDailyRate()).isEqualByComparingTo(FleetSyncService.priceFor("Ford Kuga PHEV", "laddhybrid"));
     }
 }

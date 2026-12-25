@@ -64,6 +64,27 @@ public class DataInitializer {
         }
     }
 
+    /**
+     * Rättar drivmedel och pris på delade bilar (year "–") vid boot, så regeländringar når befintliga
+     * rader. Laddhybrider sparade före 2026-12-25 stod som rena elbilar.
+     */
+    static void rattaDeladeBilar(CarRepository carRepository) {
+        for (Car c : carRepository.findAll()) {
+            if (!"–".equals(c.getYear())) continue;
+            boolean andrad = false;
+            if (c.getEngine().startsWith("El · ") && FleetSyncService.arLaddhybrid(c.getModel())) {
+                c.setEngine("Laddhybrid" + c.getEngine().substring(2));
+                andrad = true;
+            }
+            var rate = FleetSyncService.priceFor(c.getModel(), FleetSyncService.fuelFromEngine(c.getEngine()));
+            if (c.getDailyRate().compareTo(rate) != 0) {
+                c.setDailyRate(rate);
+                andrad = true;
+            }
+            if (andrad) carRepository.save(c);
+        }
+    }
+
     @Bean
     public CommandLineRunner initializeData(CarRepository carRepository, BookingRepository bookingRepository,
                                             UserRepository userRepository, UserService userService,
@@ -89,17 +110,7 @@ public class DataInitializer {
 
             sparaBasflottan(carRepository);
 
-            // Omprisa delade bilar (year "–") vid boot så heuristikändringar når befintliga rader
-            carRepository.findAll().stream()
-                .filter(c -> "–".equals(c.getYear()))
-                .forEach(c -> {
-                    var rate = FleetSyncService.priceFor(c.getModel(),
-                        FleetSyncService.fuelFromEngine(c.getEngine()));
-                    if (c.getDailyRate().compareTo(rate) != 0) {
-                        c.setDailyRate(rate);
-                        carRepository.save(c);
-                    }
-                });
+            rattaDeladeBilar(carRepository);
 
             // Ta bort dubbletter bland delade bilar (samma modellnamn) — behåll äldsta raden,
             // rör aldrig en bil som har bokningar
